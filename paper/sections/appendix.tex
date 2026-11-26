@@ -51,7 +51,7 @@ own, small FT+L & 97.7 / 96.4 & 20 / 80 & 78 / 85 \\
 The model's own head gives the same re-ranking accuracy as the shared head; its benefit is speed, because it reuses the model's encoder pass.
 
 \subsection{Label agreement and the translation threshold}\label{app:labels}
-Two LLM annotators labelled each item independently, the second seeing only the written rubric. On 1{,}768 ASCEND pairs, agreement was 0.798 ($\kappa=0.62$) over three classes and 0.981 ($\kappa=0.84$) for translation vs.\ the rest. On 335 candidate critical-word types, agreement was 0.899 ($\kappa=0.77$); the rule tagger agreed less with either annotator ($\kappa=0.55$ and $0.47$), mostly because it has no named-entity component. Human audits of small samples agree less with these labels ($\kappa=0.15$ for translation labels, $n=26$; $\kappa=0.32$ for critical words, $n=50$; see Limitations); results table 20c lists every comparison with its interval. With $\tau$ between 0.6 and 0.7 the number of flagged translation occurrences changes by about $\pm$20\%, and translations remain a small share of embedded errors for every $\tau \le 0.7$.
+Two LLM annotators labelled each item independently, the second seeing only the written rubric. On 1{,}768 ASCEND pairs, agreement was 0.798 ($\kappa=0.62$) over three classes and 0.981 ($\kappa=0.84$) for translation vs.\ the rest. On 335 candidate critical-word types, agreement was 0.899 ($\kappa=0.77$); the rule tagger agreed less with either annotator ($\kappa=0.55$ and $0.47$), mostly because it has no named-entity component. Human audits of small samples agree less with these labels ($\kappa=0.15$ for translation labels, $n=26$; $\kappa=0.32$ for critical words, $n=50$; see Limitations); results table 20c lists every comparison with its interval. With $\tau$ between 0.6 and 0.7 the number of flagged translation occurrences changes by $+$19\% and $-$5\%, and translations remain a small share of embedded errors for every $\tau \le 0.7$.
 
 \subsection{Partner speech and alignment}\label{app:partner}
 In NSC Same Room recordings the partner's voice is sometimes audible. A signal rule (overlap with the partner's transcript, speaker-embedding similarity, and output words that appear in the partner's transcript) flags 1.75\% of Same Room and 0.15\% of Different Room test utterances. Removing them lowers Same Room MER by about one point for every fine-tuned model (small FT+L: 20.65 $\rightarrow$ 19.71) and changes no conclusion. Forced-alignment boundaries are within a median of 10\,ms of known switches in FLEURS splices (87\% within 50\,ms) and a median of 73\,ms from Whisper's cross-attention times at real switches.
@@ -73,7 +73,7 @@ Different Room & 32.3 & 23.6 \\
 \caption{MER (\%) of base when NSC training audio comes from the Different Room condition (Different Room split by session; ASCEND training data unchanged).}
 \label{tab:diffroom}
 \end{table}
-Training on Different Room audio does not help on Different Room test speech: training only on it is 2.0 points worse [0.4, 3.8] (Table~\ref{tab:diffroom}). The gap between the two rooms in Table~\ref{tab:main} is therefore not a mismatch between training and test conditions.
+Training on Different Room audio does not help on Different Room test speech: training only on it is no better, and is 2.0 points worse, though the speaker-level interval includes 0 [$-$0.2, 4.6] (Table~\ref{tab:diffroom}). The gap between the two rooms in Table~\ref{tab:main} is therefore not a mismatch between training and test conditions.
 
 \subsection{Transliteration penalty}\label{app:tl}
 To target transliterations directly, we added an extra cost to each candidate of the semantic loss:
@@ -106,35 +106,48 @@ At $\lambda=0.1$, no $\gamma$ passed the validation rule (MER at most 0.5 points
 
 \begin{table*}[t]
 \centering
-\scriptsize
+\small
 \begin{verbatim}
+# Quick check without the corpora: 300-utterance sample of ASCEND and NSC in sample/ (19 MB)
+export CSASR_SAMPLE=1                      # every data/... path now resolves under sample/
+python scripts/decode.py --model tiny --precision fp32 --method sample  # CPU, about 2 min
+python scripts/score.py tiny__fp32__sample --no_labse      # MER and role error rates per set
+python scripts/train.py configs/ft_tiny.yaml --run sample_tiny --epochs 1 --eval_every 0
+                                           # short training run; needs one CUDA GPU
 # 0. Environment: Python 3.11, one CUDA GPU (CPU formats need ctranslate2 and whisper.cpp)
-micromamba create -n cs425 -c conda-forge python=3.11 pip ffmpeg && micromamba activate cs425
-pip install -r requirements.txt && pip install -e . && pytest        # normaliser + scorer tests
+micromamba create -n cs425 -c conda-forge python=3.11 pip ffmpeg
+micromamba activate cs425
+pip install -r requirements.txt && pip install -e . && pytest  # normaliser + scorer tests
 # 1. Pre-processing: 16 kHz mono FLAC clips + JSONL manifests in data/<corpus>/manifests/
 huggingface-cli download CAiRE/ASCEND --repo-type dataset --local-dir data/ascend/hf
-python scripts/prepare_ascend.py                       # official splits
-python scripts/fetch_nsc_dropbox.py fetch data/nsc_part4 -j 2 --only cs-chn && python scripts/prepare_nsc.py
-python scripts/prepare_fleurs.py                       # spliced clips for the language-ID head
-python scripts/prepare_stress.py                       # our recordings: data/stress/audio/<reader>/<id>.wav
-python scripts/align.py ascend_train nsc_train ascend_val nsc_val    # MMS word times
+python scripts/prepare_ascend.py                           # official splits
+python scripts/fetch_nsc_dropbox.py fetch data/nsc_part4 -j 2 --only cs-chn
+python scripts/prepare_nsc.py
+python scripts/prepare_fleurs.py                 # spliced clips for the language-ID head
+python scripts/prepare_stress.py        # our recordings: data/stress/audio/<reader>/<id>.wav
+python scripts/align.py ascend_train nsc_train ascend_val nsc_val     # MMS word times
 # 2. Training (checkpoints in ckpt/<run>/best)
-python scripts/train.py configs/ft_base.yaml           # FT; also ft_tiny.yaml, ft_small.yaml
-python scripts/train.py configs/ft_base.yaml --run full_base --alpha 0.5 --beta 0.5 --lambda_sem 0.1 --rho0 0.5
+python scripts/train.py configs/ft_base.yaml     # FT; also ft_tiny.yaml, ft_small.yaml
+python scripts/train.py configs/ft_base.yaml --run full_base \
+       --alpha 0.5 --beta 0.5 --lambda_sem 0.1 --rho0 0.5                    # FT+L
 python scripts/train_lid.py --encoder ckpt/ft_base/best --run lid_ft_base
 python scripts/train.py configs/ft_base.yaml --run qat_full_base --model ckpt/full_base/best \
-       --lora true --lr 1e-4 --epochs 1 --warmup 100
+       --lora true --lr 1e-4 --epochs 1 --warmup 100                         # QLoRA
 # 3. Testing (predictions in preds/<model>__<precision>__<method>.jsonl)
-python scripts/decode.py --model ckpt/full_base/best --model_tag full_base --precision nf4_bnb --method full
+python scripts/decode.py --model ckpt/full_base/best --model_tag full_base \
+       --precision nf4_bnb --method full
 python scripts/deploy_eval.py --model ckpt/full_base/best --tag full_base --method full \
        --formats ct2_f32 ct2_int8 ggml_f16 ggml_q8_0 ggml_q4_0
-python scripts/sensitivity.py --model ckpt/full_base/best --tag full_base      # mixed-precision blocks
-python scripts/rerank.py --model ckpt/full_base/best --tag full_base --lid ckpt/lid_ft_base/head.pt --loop_filter
+python scripts/sensitivity.py --model ckpt/full_base/best --tag full_base  # mixed precision
+python scripts/rerank.py --model ckpt/full_base/best --tag full_base \
+       --lid ckpt/lid_ft_base/head.pt --loop_filter
 # 4. Scoring and tables (results/tables/*.csv, results/figures/)
-python scripts/score.py full_base__fp16__full full_base__nf4_bnb__full     # all metrics, 95% CIs
-python scripts/score.py --fragility full_base__fp16__full full_base__nf4_bnb__full --set nsc_test --main en
-python scripts/make_results.py && python scripts/export_tables.py && python scripts/make_figures.py
-GPU=0 bash scripts/pipeline.sh stress_human && python scripts/make_human_tables.py   # phone recordings
+python scripts/score.py full_base__fp16__full full_base__nf4_bnb__full  # all metrics, 95% CIs
+python scripts/score.py --fragility full_base__fp16__full full_base__nf4_bnb__full \
+       --set nsc_test --main en
+python scripts/make_results.py && python scripts/export_tables.py
+python scripts/make_figures.py
+GPU=0 bash scripts/pipeline.sh stress_human && python scripts/make_human_tables.py
 \end{verbatim}
 \vspace{-1em}
 \caption{Commands to pre-process the data, train, test and score (run from the repository root; GPU chosen with \texttt{CUDA\_VISIBLE\_DEVICES}). \texttt{scripts/pipeline.sh <stage>} chains these steps with the settings we used; \texttt{DRY=1} prints the commands.}
@@ -142,7 +155,7 @@ GPU=0 bash scripts/pipeline.sh stress_human && python scripts/make_human_tables.
 \end{table*}
 
 \subsection{Synthetic stress set}\label{app:synth}
-We synthesised 120 code-switched sentences rich in critical words with CosyVoice~2 in four voices, clean and through a simulated phone channel (300--3400\,Hz, 8\,kHz, room reverberation, 20\,dB noise). The phone channel roughly doubles errors and embedded words suffer most (small FT+L: MER 22.3\% clean, 36.8\% phone; embedded error 54.6\% and 74.5\%). Embedded error is high even on clean speech: the same sentences read by people give 15--27 points lower embedded error for every fine-tuned model (\S\ref{sec:rq3}), which confirms that the synthetic voices often mispronounce embedded words. This set therefore supports only relative comparisons.
+We synthesised 120 code-switched sentences rich in critical words with CosyVoice~2 in four voices, clean and through a simulated phone channel (300--3400\,Hz, 8\,kHz, room reverberation, 20\,dB noise). The phone channel raises errors by about two-thirds and embedded words suffer most (small FT+L: MER 22.3\% clean, 36.8\% phone; embedded error 54.6\% and 74.5\%). Embedded error is high even on clean speech: the same sentences read by people give 15--27 points lower embedded error for every fine-tuned model (\S\ref{sec:rq3}), which confirms that the synthetic voices often mispronounce embedded words. This set therefore supports only relative comparisons.
 
 
 
@@ -175,6 +188,6 @@ small, FT & $-$0.07 & \textbf{0.79} \\
 \end{table}
 
 \subsection{How to run}\label{app:run}
-Table~\ref{tab:commands} lists the commands, run from the root of \url{https://github.com/nibess1/cs425_codeswitch}. \emph{Pre-processing} turns each corpus into 16\,kHz FLAC clips and a JSONL manifest (raw and normalised reference, speaker, main language, duration). \emph{Training} reads a YAML config whose fields can be overridden on the command line (Table~\ref{tab:hparams}). \emph{Testing} decodes the test sets with a 16-bit, simulated 8/4-bit (bitsandbytes) or exported CPU model (CTranslate2, whisper.cpp) and writes one JSONL line per utterance. \emph{Scoring} (\texttt{score.py}) computes every metric of \S\ref{sec:task} with bootstrap intervals.
+Table~\ref{tab:commands} lists the commands, run from the repository root. With \texttt{CSASR\_SAMPLE=1}, every script reads a 300-utterance sample of ASCEND and NSC in \texttt{sample/} (19\,MB), so decoding and scoring run on a laptop CPU in about 2 minutes without the corpora; training needs one CUDA GPU. Sample numbers are not comparable to ours.
 
 

@@ -56,4 +56,4 @@ where $\Delta_{\Emb}$ is the change in embedded error (points) from the 16-bit m
 where $E_{16}$, $E_{q}$ and $E_{q,\text{fix}}$ are the embedded errors of the 16-bit model, the quantized model, and the quantized model with the repair. $\text{Rec}=1$ means the whole quantization loss is removed and $0$ that nothing is. Rec is reported only where the loss $E_q - E_{16}$ has an interval excluding 0.
 
 \paragraph{Confidence intervals.}
-All intervals are 95\% bootstrap intervals over 1{,}000 resamples, paired when two systems are compared. For NSC we resample whole speakers, which gives wider intervals; these are the ones we quote. ASCEND test has only two speakers, so its utterance-level intervals are optimistic.
+All intervals are 95\% bootstrap intervals over 1{,}000 resamples, paired when two systems are compared. For NSC we resample whole speakers, so that many utterances from one speaker are not treated as independent; these are the ones we quote. ASCEND test has only two speakers, so its utterance-level intervals are optimistic.

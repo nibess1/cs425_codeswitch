@@ -16,9 +16,9 @@ We study Whisper tiny, base and small on two corpora with opposite majority lang
 
 \noindent Our answers, in one line each:
 \begin{itemize}
-  \item \textbf{RQ1, role matters.} The same word is wrong more often when it is embedded. Fine-tuning removes this penalty for embedded Mandarin but not for embedded English (\S\ref{sec:rq1}).
+  \item \textbf{RQ1, role matters.} The same word is wrong more often when it is embedded. Fine-tuning shrinks this penalty to about one point (base) or nothing (small) for embedded Mandarin, but not for embedded English (\S\ref{sec:rq1}).
   \item \textbf{RQ2, small but reliable gains.} A role-weighted loss plus a semantic minimum-risk loss lowers both overall and embedded-word error on NSC, and language-ID re-ranking helps when used only on clips with a switch (\S\ref{sec:rq2}).
-  \item \textbf{RQ3, use 8-bit.} 8-bit causes no detectable harm. 4-bit hurts embedded words more than other words in tiny and base. Our two repairs work in NF4 but not in the format used on device (\S\ref{sec:rq3}).
+  \item \textbf{RQ3, use 8-bit.} 8-bit causes no consistent harm. 4-bit hurts embedded words more than other words in tiny and base. Our two repairs work in NF4 but not in the format used on device (\S\ref{sec:rq3}).
 \end{itemize}
 
 Our best system, Whisper small fine-tuned with both losses, lowers the overall error on NSC from 55.1\% to 20.6\% and the embedded-word error from 76.7\% to 21.3\%. Stored in 8-bit with whisper.cpp~\citep{whispercpp}, it is a 252\,MB file with a real-time factor of 0.57 on a laptop CPU. Code, scoring tools and all result tables are at \url{https://github.com/nibess1/cs425_codeswitch}.

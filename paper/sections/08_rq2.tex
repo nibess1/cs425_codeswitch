@@ -33,18 +33,18 @@ small, FT+L & \textbf{14.6} & \textbf{29.8} & \textbf{20.6} & \textbf{21.3} & \t
 \multicolumn{2}{l}{System} & MER & \Emb & MER & \Emb & MER & \Emb \\
 \midrule
 \multicolumn{8}{l}{\emph{(a) Our losses vs.\ ordinary fine-tuning (FT) of the same size}} \\
- & base, role-weighted only & $-$0.7 & $-$14.6 & $-$0.6 & \textbf{$-$2.7} & $-$0.6 & \textbf{$-$0.9} \\
- & base, semantic only & $-$1.2 & $-$14.6 & \textbf{$-$1.3} & $-$1.7 & \textbf{$-$1.1} & $-$0.4 \\
+ & base, role-weighted only & $-$0.7 & $-$14.6 & $-$0.6 & \textbf{$-$2.7} & \textbf{$-$0.6} & \textbf{$-$0.9} \\
+ & base, semantic only & $-$1.2 & $-$14.6 & \textbf{$-$1.3} & $-$1.7 & $-$1.1 & $-$0.4 \\
  & base, FT+L (both) & $-$1.0 & $-$16.1 & \textbf{$-$2.3} & \textbf{$-$3.6} & \textbf{$-$1.3} & \textbf{$-$1.4} \\
- & small, role-weighted only & \textbf{$-$0.5} & $-$2.3 & +0.1 & $-$1.1 & $-$0.9 & $-$3.3 \\
+ & small, role-weighted only & \textbf{$-$0.5} & $-$2.3 & +0.1 & \textbf{$-$1.1} & $-$0.9 & $-$3.3 \\
  & small, FT+L (both) & $-$0.1 & $-$0.8 & \textbf{$-$0.7} & \textbf{$-$2.4} & \textbf{$-$1.9} & \textbf{$-$4.2} \\
 \midrule
 \multicolumn{8}{l}{\emph{(b) On-device gated re-ranking vs.\ the same model's greedy output}} \\
- & base, FT+L & \textbf{$-$0.7} & \textbf{$-$5.4} & \textbf{$-$0.4} & $-$0.4 & \textbf{$-$0.3} & $-$0.7 \\
+ & base, FT+L & \textbf{$-$0.7} & \textbf{$-$5.4} & \textbf{$-$0.4} & $-$0.4 & \textbf{$-$0.3} & \textbf{$-$0.7} \\
  & small, FT+L & \textbf{$-$0.5} & \textbf{$-$3.9} & $-$0.1 & +0.2 & +0.1 & $-$0.1 \\
 \bottomrule
 \end{tabular}}
-\caption{Paired differences in points (negative = better). The two panels use different baselines. Bold: 95\% CI of the difference excludes 0.}
+\caption{Paired differences in points (negative = better). The two panels use different baselines. Bold: 95\% CI of the difference excludes 0 (speaker-level for NSC).}
 \label{tab:deltas}
 \end{table*}
 

@@ -4,11 +4,11 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.9\textwidth]{fig2_role_errors.png}
-  \caption{Error rate by role (\Emb, \Ms, \Mi) for each system on the three test sets. Embedded words have the highest error in almost every system.}
+  \caption{Error rate by role (\Emb, \Ms, \Mi) for each system on the three test sets. Embedded words have the highest error in almost every system. ``Full system'' in the labels is FT+L.}
   \label{fig:roles}
 \end{figure*}
 
-\textbf{Answer: role matters, and fine-tuning fixes it only for embedded Mandarin (H1 supported).}
+\textbf{Answer: role matters, and fine-tuning largely fixes it for embedded Mandarin only (H1 supported).}
 
 \paragraph{Embedded words fail most.}
 In almost every system and test set, embedded words have the highest error, then matrix words at a switch, then other matrix words (Figure~\ref{fig:roles}). Off-the-shelf small gets 56.8\% of embedded words wrong on ASCEND against 23.4\% of \Mi{} words, and 76.7\% on NSC against 48.6\%.
@@ -27,17 +27,17 @@ base, FT & \textbf{+8.0} & \textbf{+1.3} \\
 small, FT & \textbf{+7.4} & +0.3 \\
 \bottomrule
 \end{tabular}
-\caption{The same word, embedded vs.\ in the matrix language: error when embedded minus error in the matrix language (points), over word types seen in both roles. Bold: 95\% CI excludes 0.}
+\caption{The same word, embedded vs.\ in the matrix language: error when embedded minus error in the matrix language (points), over word types seen in both roles, both corpora pooled. Bold: 95\% CI excludes 0 (bootstrap over word types; speaker-level evidence is the regression in Appendix~\ref{app:reg}).}
 \label{tab:rq1}
 \end{table}
 
 \paragraph{The same word is harder when embedded.}
-Table~\ref{tab:rq1} compares each word type that occurs in both roles. For off-the-shelf small, an English word is 15.4 points [12.1, 18.6] more likely to be wrong when embedded than in an English-main sentence, and a Chinese character 26.0 points [23.9, 27.8] more. After fine-tuning, the gap for Chinese characters disappears (+0.3 for small) but the gap for English words remains (+7.4 [5.2, 10.1]). The pattern is the same within NSC alone (small, FT: English +7.2 [5.0, 9.9], Chinese $-$2.0 [$-$3.1, $-$0.9]), so it is not a difference between corpora; ASCEND alone is too small to tell (results table 11b).
+Table~\ref{tab:rq1} compares each word type that occurs in both roles. For off-the-shelf small, an English word is 15.4 points [12.1, 18.6] more likely to be wrong when embedded than in an English-main sentence, and a Chinese character 26.0 points [23.9, 27.8] more. After fine-tuning, the gap for Chinese characters shrinks to about one point for base (+1.3) and disappears for small (+0.3), but the gap for English words remains (+7.4 [5.2, 10.1] for small). Because embedded English comes mostly from ASCEND and matrix English mostly from NSC, this gap could reflect the corpus; the regression below controls for corpus and gives the same answer.
 
 A logistic regression on 46{,}916 units from 122 speakers confirms this after controlling for language, training-data frequency, spoken duration and corpus (Appendix~\ref{app:reg}). Off the shelf, being embedded adds about one unit of log-odds of error (small: 0.94 [0.78, 1.15]). After fine-tuning this term is about zero, but the extra term for embedded English stays large (small: 0.79 [0.42, 1.11]).
 
 \paragraph{Embedded words are rarely translated.}
-We expected many embedded words to be replaced by their translation. Fine-tuned models do this to only 0.5--1.9\% of embedded words (off-the-shelf: 3.4--4.0\%), for every translation threshold we tried (Appendix~\ref{app:labels}). Some errors instead write an English word in Chinese characters that sound like it (deadline$\rightarrow$\zh{得来}, python$\rightarrow$\zh{派森}); our detector flags up to 10.9\% of embedded words this way. Caveat: this count is likely too high. In a human audit of 26 pairs, none was a translation, but 11 of the 13 pairs our labels call sound-alikes were judged unrelated (\S\ref{sec:limitations}).
+We expected many embedded words to be replaced by their translation. Fine-tuned models do this to only 0.5--1.9\% of embedded words (off-the-shelf small: 3.4--4.0\%), for every translation threshold we tried (Appendix~\ref{app:labels}). Some errors instead write an English word in Chinese characters that sound like it (deadline$\rightarrow$\zh{得来}, python$\rightarrow$\zh{派森}); our detector flags up to 10.9\% of embedded words this way. Caveat: this count is likely too high. In a human audit of 26 pairs, none was a translation, but 11 of the 13 pairs our labels call sound-alikes were judged unrelated (see Limitations).
 
 \paragraph{The same holds on our phone recordings.}
 On the 120 recordings, off-the-shelf small gets 83.9\% of embedded words wrong but only 23.5\% of \Mi{} words, and fine-tuning (small, FT) cuts embedded error by 52.5 points [39.8, 65.3]. Matrix words next to a switch are harder than other matrix words in four of five fine-tuned models (small, FT+L: 12.4\% vs.\ 9.0\%).

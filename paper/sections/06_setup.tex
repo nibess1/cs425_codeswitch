@@ -21,9 +21,9 @@ Role loss & $\alpha=0.5$, $\beta=0.5$ \\
 Sem.\ loss & $\lambda=0.1$, $\rho_0=0.5$; candidates every 4 steps on a sub-batch of 8 (small: 4) \\
 LID head & 2 layers on the frozen encoder; AdamW, one-cycle, peak lr $10^{-3}$; 2 epochs; batch 32 \\
 Re-ranking & $\le12$ candidates (beam 4 $\times$ 3 language prefixes); gzip ratio $\le2.4$; gate $\theta_{\text{gate}}=200$\,ms \\
-Mixed prec. & blocks kept at 16-bit: tiny FT 2, base FT+L 3 (chosen on val) \\
+Mixed prec. & blocks kept at 16-bit: base FT 1, tiny FT 2, base FT+L 3 (chosen on val) \\
 QLoRA & rank 16, scale 32, dropout 0.05 on all attention and MLP projections; lr $10^{-4}$, 100 warm-up steps, 1 epoch \\
-Thresholds & translation $\tau=0.65$; transliteration $\theta=0.1$ \\
+Thresholds & translation $\tau=0.65$ (0.70 inside $\mathcal{L}_{\text{sem}}$ during training); transliteration $\theta=0.1$ \\
 Decoding & greedy, $\le128$ tokens; language token restricted to zh/en (HF, CTranslate2) \\
 \bottomrule
 \end{tabular}
@@ -35,7 +35,7 @@ Decoding & greedy, $\le128$ tokens; language token restricted to zh/en (HF, CTra
 We fine-tune tiny, base and small on ASCEND and NSC training data together, updating all weights (Table~\ref{tab:hparams}). The loss weights were chosen on base by grid search on validation ($\alpha \in \{0.5,1,2\}$, $\beta \in \{0,0.5\}$, then $\lambda \in \{0.1,0.3\}$, $\rho_0 \in \{0.2,0.5\}$) and used unchanged for small. The gate threshold was chosen from $\theta_{\text{gate}} \in \{0, 200, 400, 800, \infty\}$\,ms; 200\,ms won for every model. Every selection rule was written down before any test result was seen. Each system is trained once; retraining the same base system with the same settings moved test MER by at most 0.2 points (Appendix~\ref{app:tl}).
 
 \paragraph{Quantization.}
-On GPU we use bitsandbytes LLM.int8~\citep{dettmers2022llmint8} and NF4 on all linear layers, compared with the 16-bit model. On CPU we use CTranslate2 int8 (compared with CTranslate2 float32) and whisper.cpp Q8\_0, Q5\_0 and Q4\_0 (compared with whisper.cpp F16). CPU rows use a fixed subset of the test sets: all of ASCEND test, 4{,}000 NSC Same Room and 2{,}000 Different Room utterances.
+On GPU we use bitsandbytes LLM.int8~\citep{dettmers2022llmint8} and NF4 on all linear layers, compared with the 16-bit model. On CPU we use CTranslate2 int8 (compared with CTranslate2 float32) and whisper.cpp Q8\_0 and Q4\_0 (compared with whisper.cpp F16). CPU rows use a fixed subset of the test sets: all of ASCEND test, 4{,}000 NSC Same Room and 2{,}000 Different Room utterances.
 
 \paragraph{Decoding, hardware and code.}
 Decoding is greedy with a 128-token cap unless stated. Hugging Face and CTranslate2 restrict the language token to Mandarin or English; whisper.cpp chooses among all languages. Training used one NVIDIA L40S GPU. Speed is measured on a MacBook Pro (Apple M2 Pro, 4 threads) on 100 test clips (259\,s). All code is in one repository; each step (pre-processing, training, testing, scoring) reads and writes plain files and can be rerun on its own, and \texttt{score.py} produces every number in this report. Appendix~\ref{app:run} lists the commands.
