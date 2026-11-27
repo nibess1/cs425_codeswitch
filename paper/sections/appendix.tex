@@ -50,63 +50,48 @@ own, small FT+L & 97.7 / 96.4 & 20 / 80 & 78 / 85 \\
 \end{table}
 The model's own head gives the same re-ranking accuracy as the shared head; its benefit is speed, because it reuses the model's encoder pass.
 
-\subsection{Label agreement and the translation threshold}\label{app:labels}
+\subsection{Label agreement and the translation and sound-alike thresholds}\label{app:labels}
 Two LLM annotators labelled each item independently, the second seeing only the written rubric. On 1{,}768 ASCEND pairs, agreement was 0.798 ($\kappa=0.62$) over three classes and 0.981 ($\kappa=0.84$) for translation vs.\ the rest. On 335 candidate critical-word types, agreement was 0.899 ($\kappa=0.77$); the rule tagger agreed less with either annotator ($\kappa=0.55$ and $0.47$), mostly because it has no named-entity component. Human audits of small samples agree less with these labels ($\kappa=0.15$ for translation labels, $n=26$; $\kappa=0.32$ for critical words, $n=50$; see Limitations); results table 20c lists every comparison with its interval. With $\tau$ between 0.6 and 0.7 the number of flagged translation occurrences changes by $+$19\% and $-$5\%, and translations remain a small share of embedded errors for every $\tau \le 0.7$.
+
+\textbf{Sound-alikes.} An embedded word written in the other script that is not a translation counts as a \emph{transliteration} (a sound-alike) if its phonetic similarity is at least $\theta=0.1$: one minus the edit distance between the Metaphone codes of the two sides (Chinese first converted to pinyin), divided by the length of the longer code. $\theta$ was chosen on the same 1{,}768 pairs (best F1, 0.74) but is loose: one shared consonant can be enough. The detector flags up to 10.9\% of embedded words (deadline$\rightarrow$\zh{得来}, python$\rightarrow$\zh{派森}), which the human audit suggests is too high (see Limitations). These counts are used only in RQ1 and Appendix~\ref{app:tl}.
 
 \subsection{Partner speech and alignment}\label{app:partner}
 In NSC Same Room recordings the partner's voice is sometimes audible. A signal rule (overlap with the partner's transcript, speaker-embedding similarity, and output words that appear in the partner's transcript) flags 1.75\% of Same Room and 0.15\% of Different Room test utterances. Removing them lowers Same Room MER by about one point for every fine-tuned model (small FT+L: 20.65 $\rightarrow$ 19.71) and changes no conclusion. Forced-alignment boundaries are within a median of 10\,ms of known switches in FLEURS splices (87\% within 50\,ms) and a median of 73\,ms from Whisper's cross-attention times at real switches.
 
-\subsection{Training on Different Room audio}\label{app:diffroom}
+\subsection{Transliteration penalty}\label{app:tl}
+To target sound-alikes directly, we added $\gamma\,N_{\text{tl}}(y)$ to each candidate's cost in $\mathcal{L}_{\text{sem}}$, where $N_{\text{tl}}(y)$ counts the embedded reference words that $y$ writes as a sound-alike (Appendix~\ref{app:labels}). We tested it on base in two rounds ($\gamma \in \{0.5, 1\}$ at $\lambda=0.1$, then $\lambda \in \{0.4, 1\} \times \gamma \in \{0, 3\}$), each with a $\gamma=0$ retrain to measure run-to-run noise; these retrains moved test MER by at most 0.2 points. The penalty did not lower transliteration, MER or embedded error on any test set (results tables 25--26): it acts only when a sampled candidate contains a sound-alike, so its gradient was about 1/130 of the role-weighted loss's, and raising it to match ($\lambda=1$, $\gamma=3$) still did not beat FT+L.
+
+
+
+\subsection{Logistic regression for RQ1}\label{app:reg}
+To separate role from language, we fit
+\begin{equation}
+\begin{split}
+  \operatorname{logit} P(\text{err}) = {}& b_0 + b_{\text{emb}}\,\text{emb} + b_{\text{en}}\,\text{en} \\
+  &+ b_{\text{emb}\times\text{en}}\,\text{emb}\cdot\text{en} \\
+  &+ b_f \log f + b_d\, d + b_c\, \text{nsc},
+\end{split}
+\end{equation}
+where emb, en and nsc are 1 if the unit is embedded, is English, or comes from NSC (else 0); $f$ is the unit's frequency in the training data and $d$ its spoken duration; and each $b$ is a coefficient. It is fit on 46{,}916 units from 122 speakers, with CIs from a speaker bootstrap (Table~\ref{tab:reg}). $b_{\text{emb}}$ is the effect of being embedded for a Chinese character; for an English word it is $b_{\text{emb}} + b_{\text{emb}\times\text{en}}$.
+
 \begin{table}[h]
 \centering
 \small
-\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcc}
 \toprule
-NSC training data (40\,h) & Same test & Diff (held-out) \\
+System & $b_{\text{emb}}$ & $b_{\text{emb}\times\text{en}}$ \\
 \midrule
-Same Room (= base FT) & 28.4 & 21.6 \\
-Different Room & 32.3 & 23.6 \\
-20\,h Same + 20\,h Diff & 28.3 & 22.2 \\
+small, off-the-shelf & \textbf{0.94} & 0.09 \\
+base, off-the-shelf & \textbf{1.18} & 0.23 \\
+base, FT & 0.01 & \textbf{0.65} \\
+small, FT & $-$0.07 & \textbf{0.79} \\
 \bottomrule
 \end{tabular}
-\caption{MER (\%) of base when NSC training audio comes from the Different Room condition (Different Room split by session; ASCEND training data unchanged).}
-\label{tab:diffroom}
+\caption{Logistic-regression coefficients (log-odds). Bold: 95\% CI excludes 0.}
+\label{tab:reg}
 \end{table}
-Training on Different Room audio does not help on Different Room test speech: training only on it is no better, and is 2.0 points worse, though the speaker-level interval includes 0 [$-$0.2, 4.6] (Table~\ref{tab:diffroom}). The gap between the two rooms in Table~\ref{tab:main} is therefore not a mismatch between training and test conditions.
 
-\subsection{Transliteration penalty}\label{app:tl}
-To target transliterations directly, we added an extra cost to each candidate of the semantic loss:
-\begin{equation}
-  c_{\text{tl}}(y) = c(y) + \gamma\, N_{\text{tl}}(y),
-\end{equation}
-where $c(y)$ is the semantic cost (\S\ref{sec:methods}), $N_{\text{tl}}(y)$ is the number of embedded reference words that $y$ writes as a sound-alike in the other script (\S\ref{sec:data}), and $\gamma$ is the extra weight; $\gamma=0$ gives the semantic loss back. We tested it on base in two rounds: $\gamma \in \{0.5, 1\}$ at $\lambda=0.1$, then $\lambda \in \{0.4, 1\} \times \gamma \in \{0, 3\}$. Each round included a $\gamma=0$ retrain to measure run-to-run noise (the ``control'' rows of Table~\ref{tab:tl}). The penalty did not lower transliteration, MER or embedded error on any test set. Its gradient was about 1/130 of the role-weighted loss's, because it acts only when a sampled candidate contains a transliteration; raised to match the main loss ($\lambda=1$, $\gamma=3$), it still did not beat FT+L.
-\begin{table}[h]
-\centering
-\small
-\setlength{\tabcolsep}{2.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccccc}
-\toprule
- & \multicolumn{3}{c}{MER} & \multicolumn{3}{c}{Transliteration rate} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Run & A & S & D & A & S & D \\
-\midrule
-$\lambda{=}0.1$, $\gamma{=}0$ (control) & $-$0.14 & $-$0.09 & $-$0.08 & +0.91 & $-$0.07 & +0.21 \\
-$\lambda{=}0.1$, $\gamma{=}0.5$ & $-$0.27 & +0.17 & \textbf{+0.31} & +0.13 & +0.05 & $-$0.39 \\
-$\lambda{=}0.1$, $\gamma{=}1$ & $-$0.37 & $-$0.04 & $-$0.02 & $-$0.65 & $-$0.25 & $-$0.05 \\
-$\lambda{=}1$, $\gamma{=}0$ (control) & $-$0.12 & $-$0.06 & +0.16 & +0.39 & $-$0.31 & $-$0.05 \\
-$\lambda{=}1$, $\gamma{=}3$ (chosen) & +0.12 & +0.26 & +0.19 & +0.26 & $-$0.04 & $-$0.27 \\
-\bottomrule
-\end{tabular}}
-\caption{Transliteration penalty on base: paired test differences vs.\ base FT+L (points; negative = better). A = ASCEND, S = NSC Same Room, D = NSC Different Room. Bold: CI excludes 0. Embedded error changes are not significant for any penalised run.}
-\label{tab:tl}
-\end{table}
-At $\lambda=0.1$, no $\gamma$ passed the validation rule (MER at most 0.5 points and critical-word error no higher than FT+L), so small was not trained. In the second round the rule allowed critical-word error up to 1 point higher, the size of the first round's retrain noise; only $\lambda=1, \gamma=3$ qualified, although it had the highest validation transliteration rate.
-
-\begin{table*}[t]
-\centering
-\small
+\begin{lrbox}{\cmdbox}\begin{minipage}{\textwidth}\centering\small
 \begin{verbatim}
 # Quick check without the corpora: 300-utterance sample of ASCEND and NSC in sample/ (19 MB)
 export CSASR_SAMPLE=1                      # every data/... path now resolves under sample/
@@ -150,44 +135,15 @@ python scripts/make_figures.py
 GPU=0 bash scripts/pipeline.sh stress_human && python scripts/make_human_tables.py
 \end{verbatim}
 \vspace{-1em}
-\caption{Commands to pre-process the data, train, test and score (run from the repository root; GPU chosen with \texttt{CUDA\_VISIBLE\_DEVICES}). \texttt{scripts/pipeline.sh <stage>} chains these steps with the settings we used; \texttt{DRY=1} prints the commands.}
+\captionof{table}{Commands to pre-process the data, train, test and score (run from the repository root; GPU chosen with \texttt{CUDA\_VISIBLE\_DEVICES}). \texttt{scripts/pipeline.sh <stage>} chains these steps with the settings we used; \texttt{DRY=1} prints the commands.}
 \label{tab:commands}
-\end{table*}
-
-\subsection{Synthetic stress set}\label{app:synth}
-We synthesised 120 code-switched sentences rich in critical words with CosyVoice~2 in four voices, clean and through a simulated phone channel (300--3400\,Hz, 8\,kHz, room reverberation, 20\,dB noise). The phone channel raises errors by about two-thirds and embedded words suffer most (small FT+L: MER 22.3\% clean, 36.8\% phone; embedded error 54.6\% and 74.5\%). Embedded error is high even on clean speech: the same sentences read by people give 15--27 points lower embedded error for every fine-tuned model (\S\ref{sec:rq3}), which confirms that the synthetic voices often mispronounce embedded words. This set therefore supports only relative comparisons.
-
-
-
-\subsection{Logistic regression for RQ1}\label{app:reg}
-To separate role from language, we fit
-\begin{equation}
-\begin{split}
-  \operatorname{logit} P(\text{err}) = {}& b_0 + b_{\text{emb}}\,\text{emb} + b_{\text{en}}\,\text{en} \\
-  &+ b_{\text{emb}\times\text{en}}\,\text{emb}\cdot\text{en} \\
-  &+ b_f \log f + b_d\, d + b_c\, \text{nsc},
-\end{split}
-\end{equation}
-where emb, en and nsc are 1 if the unit is embedded, is English, or comes from NSC (else 0); $f$ is the unit's frequency in the training data and $d$ its spoken duration; and each $b$ is a coefficient. It is fit on 46{,}916 units from 122 speakers, with CIs from a speaker bootstrap (Table~\ref{tab:reg}). $b_{\text{emb}}$ is the effect of being embedded for a Chinese character; for an English word it is $b_{\text{emb}} + b_{\text{emb}\times\text{en}}$.
-
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{lcc}
-\toprule
-System & $b_{\text{emb}}$ & $b_{\text{emb}\times\text{en}}$ \\
-\midrule
-small, off-the-shelf & \textbf{0.94} & 0.09 \\
-base, off-the-shelf & \textbf{1.18} & 0.23 \\
-base, FT & 0.01 & \textbf{0.65} \\
-small, FT & $-$0.07 & \textbf{0.79} \\
-\bottomrule
-\end{tabular}
-\caption{Logistic-regression coefficients (log-odds). Bold: 95\% CI excludes 0.}
-\label{tab:reg}
-\end{table}
+\end{minipage}\end{lrbox}
+\twocolumn[\usebox{\cmdbox}\vspace{1em}]
 
 \subsection{How to run}\label{app:run}
 Table~\ref{tab:commands} lists the commands, run from the repository root. With \texttt{CSASR\_SAMPLE=1}, every script reads a 300-utterance sample of ASCEND and NSC in \texttt{sample/} (19\,MB), so decoding and scoring run on a laptop CPU in about 2 minutes without the corpora; training needs one CUDA GPU. Sample numbers are not comparable to ours.
+
+
+
 
 

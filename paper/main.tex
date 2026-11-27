@@ -16,6 +16,8 @@
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{capt-of}
+\newsavebox{\cmdbox}
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{amsmath}
@@ -27,6 +29,8 @@
 \usetikzlibrary{positioning,arrows.meta}
 
 \graphicspath{{figures/}}
+% float-only pages start at the top instead of being centred vertically
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
 
 % Notation used throughout
 \newcommand{\Emb}{\textsc{E}}          % embedded unit

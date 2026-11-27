@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-Many Singaporeans switch between English and Mandarin within one sentence. In ``\zh{我明天要交} assignment \zh{啦}'' (``I have to submit my assignment tomorrow''), Mandarin is the \emph{matrix} language and ``assignment'' is an \emph{embedded} word. Embedded words are often the ones that matter most: a drug name, a deadline, a course code or a place.
+Many Singaporeans switch between English and Mandarin within one sentence. In ``\zh{我明天要交} assignment \zh{啦}'' (``I have to submit my assignment tomorrow''), Mandarin is the \emph{matrix} language (the main language of the sentence) and ``assignment'' is an \emph{embedded} word (a word from the other language), in the terms of \citet{myersscotton1993duelling}. Embedded words are often the ones that matter most: a drug name, a deadline, a course code or a place.
 
 Clinics, counselling and live captions for deaf users often cannot send audio to the cloud, so the recogniser must run on the user's own device. To make a model small enough, its weights are usually \emph{quantized}: stored in 8 or 4 bits instead of 16. Quantized models are judged by one overall error rate. Embedded words are a small share of all words, so they can fail badly while that rate barely moves.
 
@@ -14,11 +14,11 @@ We study Whisper tiny, base and small on two corpora with opposite majority lang
   \item \textbf{RQ3}: Does quantization hurt embedded words more than other words, and can this be repaired? (H3: yes, most in the smallest models.)
 \end{itemize}
 
+Our best system, Whisper small fine-tuned with both losses, lowers the overall error on NSC from 55.1\% to 20.6\% and the embedded-word error from 76.7\% to 21.3\%. Stored in 8-bit with whisper.cpp~\citep{whispercpp}, it is a 252\,MB file with a real-time factor of 0.57 on a laptop CPU. Code, scoring tools and all result tables are at \url{https://github.com/nibess1/cs425_codeswitch}.
+
 \noindent Our answers, in one line each:
 \begin{itemize}
   \item \textbf{RQ1, role matters.} The same word is wrong more often when it is embedded. Fine-tuning shrinks this penalty to about one point (base) or nothing (small) for embedded Mandarin, but not for embedded English (\S\ref{sec:rq1}).
-  \item \textbf{RQ2, small but reliable gains.} A role-weighted loss plus a semantic minimum-risk loss lowers both overall and embedded-word error on NSC, and language-ID re-ranking helps when used only on clips with a switch (\S\ref{sec:rq2}).
+  \item \textbf{RQ2, small but reliable gains.} Our two losses lower both overall and embedded-word error reliably on NSC; gated language-ID re-ranking helps mainly on Mandarin-main ASCEND (\S\ref{sec:rq2}).
   \item \textbf{RQ3, use 8-bit.} 8-bit causes no consistent harm. 4-bit hurts embedded words more than other words in tiny and base. Our two repairs work in NF4 but not in the format used on device (\S\ref{sec:rq3}).
 \end{itemize}
-
-Our best system, Whisper small fine-tuned with both losses, lowers the overall error on NSC from 55.1\% to 20.6\% and the embedded-word error from 76.7\% to 21.3\%. Stored in 8-bit with whisper.cpp~\citep{whispercpp}, it is a 252\,MB file with a real-time factor of 0.57 on a laptop CPU. Code, scoring tools and all result tables are at \url{https://github.com/nibess1/cs425_codeswitch}.

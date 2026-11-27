@@ -37,7 +37,7 @@
 A shared text normaliser turns every reference and output into \emph{units}: one Chinese character, one English word or one digit string. The matrix language of a sentence is the one with more words, after segmenting the Chinese part into words; sentences with a tie count towards the overall error rate only. Each unit gets one role (Figure~\ref{fig:overview}a): \emph{embedded} (\Emb), a unit in the other language; \emph{matrix at a switch} (\Ms), a matrix unit directly before or after a language change; or \emph{matrix elsewhere} (\Mi). In the text we call embedded units \emph{embedded words}.
 
 \paragraph{Error rates.}
-The mixed error rate is
+The mixed error rate (MER), the usual word error rate of speech recognition counted on units, is
 \begin{equation}
   \text{MER} = \frac{S + D + I}{N},
 \end{equation}
@@ -49,7 +49,7 @@ To ask whether quantization hurts embedded words more than matrix words, we comp
 \begin{equation}
   R = \frac{\Delta_{\Emb}}{\Delta_{M}},
 \end{equation}
-where $\Delta_{\Emb}$ is the change in embedded error (points) from the 16-bit model to the quantized one, and $\Delta_{M}$ the same change for matrix units (\Ms{} and \Mi{} together). $R>1$ means quantization hurts embedded words more. Each quantized model is compared with a 16-bit run of the \emph{same} backend. $R$ is reported only when the interval of $\Delta_M$ excludes 0, since otherwise the ratio is unstable. For a repair applied to a quantized model,
+where $\Delta_{\Emb}$ is the change in embedded error (points) from the 16-bit model to the quantized one, and $\Delta_{M}$ the same change for matrix units (\Ms{} and \Mi{} together). $R>1$ means quantization hurts embedded words more; $R=2$, for example, means embedded error rose twice as much as matrix error. Each quantized model is compared with a 16-bit run of the \emph{same} backend. $R$ is reported only when the interval of $\Delta_M$ excludes 0, since otherwise the ratio is unstable. For a repair applied to a quantized model,
 \begin{equation}
   \text{Rec} = \frac{E_{q} - E_{q,\text{fix}}}{E_{q} - E_{16}},
 \end{equation}
